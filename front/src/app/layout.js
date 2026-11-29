@@ -2,7 +2,7 @@ import './estilo.css';
 
 export const metadata = {
 
-  title: 'CorretorNota1000',
+  title: 'CorretorEdu',
   description: 'Sistema web para apoio de professores da educação básica no processo de correção de redações assistido por IA.',
 };
 

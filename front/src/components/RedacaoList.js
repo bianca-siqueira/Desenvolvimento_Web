@@ -1,46 +1,46 @@
 import StatusBadge from "./StatusBadge";
 import { NOTA_MAXIMA_TOTAL, somarNotas } from "@/utils/notas";
 
-export default function RedacaoList({ redacoes, selectedId, onSelectRedacao }) {
+export default function RedacaoList({
+  redacoes,
+  selectedId,
+  onSelectRedacao,
+  titulo = "Redações Recebidas",
+  descricao = "Selecione uma redação para visualizar o texto",
+}) {
   return (
-    <aside className="w-full md:w-80 lg:w-96 bg-white border-b md:border-b-0 md:border-r border-slate-200 flex flex-col max-h-56 md:max-h-none md:h-full shrink-0">
-      <div className="p-4 border-b border-slate-100">
-        <h2 className="font-semibold text-slate-800">Redações Recebidas</h2>
-        <p className="text-xs text-slate-500">Selecione um aluno para visualizar o texto</p>
+    <aside className="flex max-h-56 w-full shrink-0 flex-col border-b border-slate-200 bg-white md:h-full md:max-h-none md:w-80 md:border-b-0 md:border-r lg:w-96">
+      <div className="border-b border-slate-100 p-4">
+        <h2 className="font-semibold text-slate-800">{titulo}</h2>
+        <p className="text-xs text-slate-500">{descricao}</p>
       </div>
 
-      <div className="overflow-y-auto flex-1 divide-y divide-slate-100">
-        {redacoes.map((item) => {
+      <div className="flex-1 divide-y divide-slate-100 overflow-y-auto">
+        {redacoes.length === 0 ? (
+          <p className="p-4 text-sm text-slate-400">Nenhuma redação encontrada.</p>
+        ) : redacoes.map((item) => {
           const isSelected = item.id === selectedId;
+          const notas = item.correcao?.notas;
 
           return (
             <button
               key={item.id}
               onClick={() => onSelectRedacao(item.id)}
-              className={`w-full text-left p-4 transition-colors flex flex-col gap-2 hover:bg-slate-50 ${
-                isSelected ? "bg-indigo-50/70 border-l-4 border-indigo-600" : ""
-              }`}
+              className={`flex w-full flex-col gap-2 p-4 text-left transition-colors hover:bg-slate-50 ${isSelected ? "border-l-4 border-indigo-600 bg-indigo-50/70" : ""}`}
             >
-              <div className="flex justify-between items-start gap-2">
+              <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 className={`font-semibold text-sm ${isSelected ? "text-indigo-900" : "text-slate-800"}`}>
-                    {item.aluno}
-                  </h3>
+                  <h3 className={`text-sm font-semibold ${isSelected ? "text-indigo-900" : "text-slate-800"}`}>{item.aluno}</h3>
                   <p className="text-xs text-slate-500">{item.turma}</p>
                 </div>
                 <StatusBadge status={item.status} />
               </div>
 
-              <p className="text-xs text-slate-600 line-clamp-2 font-normal">
-                {item.tema}
-              </p>
+              <p className="line-clamp-2 text-xs font-normal text-slate-600">{item.tema}</p>
 
-              {item.correcao && (
+              {notas && (
                 <p className="text-xs text-slate-500">
-                  {item.status === "Revisado" ? "Nota final" : "Nota em análise"}:{" "}
-                  <strong className="text-slate-700">
-                    {somarNotas(item.correcao.notas)} / {NOTA_MAXIMA_TOTAL}
-                  </strong>
+                  Nota final: <strong className="text-slate-700">{somarNotas(notas)} / {NOTA_MAXIMA_TOTAL}</strong>
                 </p>
               )}
             </button>

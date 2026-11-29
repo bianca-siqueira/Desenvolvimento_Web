@@ -6,150 +6,120 @@ import Header from "@/components/Header";
 import RedacaoList from "@/components/RedacaoList";
 import LeitorRedacao from "@/components/LeitorRedacao";
 import FormularioCorrecao from "@/components/FormularioCorrecao";
-import { REDACOES_MOCK, CRITERIOS } from "@/mock/redacoesMock";
-
-const CHAVE_REDAÇÕES = "redacoesProjeto";
+import { CRITERIOS } from "@/constants/criterios";
+import { apiFetch, removerToken } from "@/services/api";
 
 export default function ProfessorPage() {
-  const [redacoes, setRedacoes] = useState(REDACOES_MOCK);
-  const [selectedId, setSelectedId] = useState(REDACOES_MOCK[0]?.id ?? null);
+  const [usuario, setUsuario] = useState(null);
+  const [redacoes, setRedacoes] = useState([]);
+  const [selectedId, setSelectedId] = useState(null);
   const [feedback, setFeedback] = useState(null);
-
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
   const router = useRouter();
-  const [autorizado, setAutorizado] = useState(false);
 
-  // Verifica o login e recupera as redações salvas no navegador.
   useEffect(() => {
-    const dadosUsuario = localStorage.getItem("usuarioLogado");
+    let ativo = true;
 
-    if (!dadosUsuario) {
-      router.push("/");
-      return;
-    }
-
-    const usuario = JSON.parse(dadosUsuario);
-
-    if (usuario.perfil !== "professor") {
-      router.push("/aluno");
-      return;
-    }
-
-    const dadosRedacoes = localStorage.getItem(CHAVE_REDAÇÕES);
-
-    if (dadosRedacoes) {
+    async function carregarDados() {
       try {
-        const redacoesSalvas = JSON.parse(dadosRedacoes);
-
-        setRedacoes(redacoesSalvas);
-
-        if (redacoesSalvas.length > 0) {
-          setSelectedId(redacoesSalvas[0].id);
+        const pessoa = await apiFetch("/api/auth/me");
+        if (pessoa.perfil !== "professor") {
+          router.replace("/aluno");
+          return;
         }
-      } catch (erro) {
-        console.error("Erro ao recuperar redações:", erro);
+
+        const lista = await apiFetch("/api/redacoes");
+        if (!ativo) return;
+
+        setUsuario(pessoa);
+        setRedacoes(lista);
+        setSelectedId(lista[0]?.id ?? null);
+      } catch (error) {
+        if (error.status === 401) {
+          removerToken();
+          router.replace("/");
+          return;
+        }
+        if (ativo) setErro(error.message);
+      } finally {
+        if (ativo) setCarregando(false);
       }
     }
 
-    setAutorizado(true);
+    carregarDados();
+    return () => { ativo = false; };
   }, [router]);
 
-  // A mensagem de feedback some depois de alguns segundos.
   useEffect(() => {
-    if (!feedback) return;
-
+    if (!feedback) return undefined;
     const timer = setTimeout(() => setFeedback(null), 5000);
-
     return () => clearTimeout(timer);
   }, [feedback]);
 
-  if (!autorizado) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <p className="text-slate-500 text-sm">
-          Verificando acesso...
-        </p>
-      </div>
-    );
+  async function handleSalvarCorrecao(id, correcao, novoStatus) {
+    try {
+      const atualizada = await apiFetch(`/api/redacoes/${id}/correcao`, {
+        method: "PATCH",
+        body: JSON.stringify({ ...correcao, status: novoStatus }),
+      });
+      setRedacoes((anteriores) => anteriores.map((redacao) => redacao.id === id ? atualizada : redacao));
+      setFeedback({
+        tipo: "sucesso",
+        mensagem: novoStatus === "Revisado"
+          ? "Correção finalizada! O feedback foi liberado para o aluno."
+          : "Rascunho salvo no banco de dados.",
+      });
+    } catch (error) {
+      setFeedback({ tipo: "erro", mensagem: error.message });
+      throw error;
+    }
   }
 
-  const selectedRedacao = redacoes.find((r) => r.id === selectedId);
-
-  const pendentesCount = redacoes.filter(
-    (r) => r.status !== "Revisado"
-  ).length;
+  function handleAtualizarIA(id, avaliacaoIA) {
+    setRedacoes((anteriores) => anteriores.map((redacao) => redacao.id === id
+      ? { ...redacao, avaliacaoIA, destaques: avaliacaoIA.destaques, status: "Em Análise" }
+      : redacao));
+  }
 
   function handleSelecionarRedacao(id) {
     setSelectedId(id);
     setFeedback(null);
   }
 
-  // Atualiza a redação com a correção do professor e salva no navegador.
-  function handleSalvarCorrecao(id, correcao, novoStatus) {
-    setRedacoes((anteriores) => {
-      const atualizadas = anteriores.map((r) =>
-        r.id === id
-          ? { ...r, correcao, status: novoStatus }
-          : r
-      );
-
-      localStorage.setItem(
-        CHAVE_REDAÇÕES,
-        JSON.stringify(atualizadas)
-      );
-
-      return atualizadas;
-    });
-
-    setFeedback({
-      tipo: "sucesso",
-      mensagem:
-        novoStatus === "Revisado"
-          ? "Correção finalizada! O feedback foi liberado para o aluno."
-          : "Rascunho salvo. A redação continua em análise.",
-    });
+  if (carregando) {
+    return <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">Carregando redações...</div>;
   }
 
-  // Atualiza a avaliação sugerida pela IA.
-  function handleAtualizarIA(id, avaliacaoIA) {
-    setRedacoes((anteriores) => {
-      const atualizadas = anteriores.map((r) =>
-        r.id === id
-          ? {
-              ...r,
-              avaliacaoIA,
-              destaques: avaliacaoIA.destaques,
-            }
-          : r
-      );
-
-      localStorage.setItem(
-        CHAVE_REDAÇÕES,
-        JSON.stringify(atualizadas)
-      );
-
-      return atualizadas;
-    });
+  if (!usuario) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6 text-center">
+        <p className="text-sm text-red-600">{erro || "Não foi possível carregar sua conta."}</p>
+      </div>
+    );
   }
+
+  const selectedRedacao = redacoes.find((redacao) => redacao.id === selectedId);
+  const pendentesCount = redacoes.filter((redacao) => redacao.status !== "Revisado").length;
 
   return (
-    <div className="flex flex-col h-screen bg-slate-50 font-sans">
-      <Header
-        totalRedacoes={redacoes.length}
-        pendentesCount={pendentesCount}
-      />
+    <div className="flex h-screen flex-col bg-slate-50 font-sans">
+      <Header totalRedacoes={redacoes.length} pendentesCount={pendentesCount} usuario={usuario} />
 
-      <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
+      <div className="flex flex-1 flex-col overflow-hidden md:flex-row">
         <RedacaoList
           redacoes={redacoes}
           selectedId={selectedId}
           onSelectRedacao={handleSelecionarRedacao}
+          titulo="Redações recebidas"
+          descricao="Selecione um aluno para visualizar a redação"
         />
 
-        <main className="flex-1 p-4 md:p-6 overflow-y-auto flex flex-col gap-6">
+        <main className="flex flex-1 flex-col gap-6 overflow-y-auto p-4 md:p-6">
+          {erro && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{erro}</p>}
           {selectedRedacao ? (
             <>
               <LeitorRedacao redacao={selectedRedacao} />
-
               <FormularioCorrecao
                 key={selectedRedacao.id}
                 redacao={selectedRedacao}
@@ -161,8 +131,8 @@ export default function ProfessorPage() {
               />
             </>
           ) : (
-            <div className="flex items-center justify-center h-full text-slate-400">
-              Selecione uma redação na lista lateral para começar a leitura.
+            <div className="flex min-h-64 items-center justify-center text-center text-sm text-slate-400">
+              Ainda não há redações enviadas pelos alunos.
             </div>
           )}
         </main>

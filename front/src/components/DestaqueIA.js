@@ -1,6 +1,6 @@
 // Exibe o texto da redação com os trechos identificados pela IA destacados
 // (tese, argumentos e repertorio sociocultural).
-// Os destaques vêm de dados ficticios (mock).
+// Os destaques são recebidos da API após a análise da redação.
 
 const TIPOS = {
   tese: {
@@ -52,6 +52,7 @@ export default function DestaqueIA({ texto, destaques = [] }) {
 
   return (
     <div className="flex flex-col gap-3">
+      {destaques.length > 0 ? (
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="font-semibold text-slate-600">Destaques da IA:</span>
         {Object.values(TIPOS).map((tipo) => (
@@ -63,6 +64,9 @@ export default function DestaqueIA({ texto, destaques = [] }) {
           </span>
         ))}
       </div>
+      ) : (
+        <p className="text-xs text-slate-400">A redação ainda não possui destaques gerados pela IA.</p>
+      )}
 
       <div className="max-h-[45vh] overflow-y-auto rounded-lg border border-slate-100 bg-slate-50/50 p-6 font-serif leading-relaxed text-slate-700 whitespace-pre-line">
         {partes.map((parte, index) =>

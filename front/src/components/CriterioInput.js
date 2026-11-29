@@ -9,9 +9,9 @@ export default function CriterioInput({
   max = 200,
   invalido = false,
 }) {
-  const alteradaPeloProfessor = !invalido && Number(valor) !== notaSugerida;
+  const alteradaPeloProfessor = notaSugerida !== undefined && !invalido && valor !== "" && Number(valor) !== notaSugerida;
 
-  let mensagem = "Igual à sugestão da IA";
+  let mensagem = notaSugerida === undefined ? "Aguardando análise da IA" : "Igual à sugestão da IA";
   let corMensagem = "text-slate-400";
 
   if (invalido) {
@@ -31,7 +31,7 @@ export default function CriterioInput({
       <p className="text-xs leading-snug text-slate-500">{criterio.descricao}</p>
 
       <p className="text-xs text-indigo-700">
-        IA sugeriu: <strong>{notaSugerida}</strong>
+        IA sugeriu: <strong>{notaSugerida ?? "—"}</strong>
       </p>
 
       <input
@@ -39,7 +39,7 @@ export default function CriterioInput({
         type="number"
         min={0}
         max={max}
-        step={20}
+        step={40}
         value={valor}
         onChange={(e) => onChange(criterio.id, e.target.value)}
         aria-invalid={invalido}

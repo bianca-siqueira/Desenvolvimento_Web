@@ -1,8 +1,8 @@
 from google import genai
 from google.genai import types
 
-from config import GEMINI_API_KEY, GEMINI_MODEL
-from schemas.redacao import CorrecaoIA
+from app.core.config import GEMINI_API_KEY, GEMINI_MODEL
+from app.schemas.redacao import CorrecaoIA
 
 
 def corrigir_redacao(texto: str, tema: str | None = None) -> CorrecaoIA:
