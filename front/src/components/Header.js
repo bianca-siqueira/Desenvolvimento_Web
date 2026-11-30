@@ -15,7 +15,7 @@ export default function Header({ totalRedacoes, pendentesCount, usuario }) {
   return (
     <header className="w-full bg-white border-b border-slate-200 px-6 py-4 flex flex-col sm:flex-row justify-between items-center gap-4 shadow-sm">
       <div className="flex items-center gap-3">
-        <div className="bg-indigo-600 text-white font-bold p-2 rounded-lg text-lg">CE</div>
+        <div className="bg-indigo-600 text-white font-bold p-2 rounded-lg text-lg">CN</div>
         <div>
           <h1 className="text-xl font-bold text-slate-800">CorretorNota1000</h1>
           <p className="text-xs text-slate-500">Sistema de Apoio à Correção Transparente</p>
