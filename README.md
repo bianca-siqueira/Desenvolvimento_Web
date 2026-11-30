@@ -1,4 +1,4 @@
-# CorretorEdu - Sistema de Apoio à Correção Transparente
+# CorretorNota1000 - Sistema de Apoio à Correção Transparente
 
 **Dupla:** João A. e Bianca
 
